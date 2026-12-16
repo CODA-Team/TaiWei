@@ -1,126 +1,111 @@
 # TaiWei True-3D Flow Integration
 
-## Overview
+The [GCD quick start](TaiWei-QuickStart.md) uses 2D physical synthesis and partitioning, per-tier legalization, and two CTS passes. The three experiments below replace different parts of that flow. Run them independently. Only the 3D-Syn example needs a commercial synthesis license.
 
-This repository integrates 3D Synthesis, True-3D Detailed
-Placement, and True-3D CTS into the TaiWei flow. Each point tool has a matching
-adapter and explicit Make target in `TaiWei-Pin-3D`, allowing the corresponding
-TaiWei stage to be selected without changing the default stage.
+If your algorithm runs as a separate executable, use the [external stage interface](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/stage_exchange.md) to exchange DEF, Verilog and SDC files. This guide covers algorithms built into the research versions of Yosys and OpenROAD.
 
-## Integration Layout
+## Choose an insertion point
 
-```text
-TaiWei/
-├── ORFS-Research/
-│   └── tools/
-│       ├── yosys-research/
-│       │   └── passes/3dsyn/
-│       └── OpenROAD/
-│           └── src/
-│               ├── 3ddp/
-│               └── 3dcts/
-└── TaiWei-Pin-3D/
-    ├── scripts_3dsyn/
-    ├── scripts_3ddp/
-    ├── scripts_3dcts/
-    └── Makefile
-```
+| Experiment | Start from | Target or driver | Resume the standard flow at |
+| --- | --- | --- | --- |
+| 3D synthesis | RTL, constraints and the Genus environment | `scripts_3dsyn/run_3d_syn.sh` | `ord-3d-floorplan` |
+| Native detailed placement | `3_global_place` in the GCD run | `ord-detail-place-3d` after adapting the filenames below | `ord-cts` |
+| Native clock tree | `3_place` in the GCD run | `ord-cts-3d` | `ord-route-global` |
 
-`ORFS-Research` contains the point-tool implementations and the OpenROAD/Yosys
-toolchain. The matching `scripts_*` directories in `TaiWei-Pin-3D` provide the
-flow adapters, input/output validation, and standard TaiWei handoffs. Detailed
-configuration and stage contracts are documented in each adapter directory.
+## Check the installation
 
-## Clone
+Use the submodule revisions pinned by the **TaiWei Union branch**. Follow the [build instructions](TaiWei-QuickStart.md#2-准备工具) from a fresh checkout. The default build uses `tools/yosys-research` and installs under `ORFS-Research/tools/install/{yosys,OpenROAD}`. Options such as `--latest`, `--or_branch` and `--or_repo` can change the OpenROAD revision.
 
-Once the integration branches have been published, clone the integration
-branch with its pinned submodules. During local review, use the existing checkout:
+Run all commands in this guide from `TaiWei/TaiWei-Pin-3D/` in Bash. The placement and clock examples use `nangate45_3D/gcd/gcd_demo` from the quick start. If you named your run differently, change `src` in each example. Choose an unused variant for each output.
 
 ```bash
-git clone --branch integration/2610 --recurse-submodules https://github.com/CODA-Team/TaiWei.git
-cd TaiWei
-```
-
-## Build OpenROAD and Yosys
-
-Install the ORFS dependencies, then build the OpenROAD and Yosys sources stored
-in the pinned submodules. The build defaults to `tools/yosys-research`,
-which contains the integrated 3D-Syn passes.
-
-```bash
-cd ORFS-Research
-./build_openroad.sh --local --threads 16
-```
-
-The default installation is written below:
-
-```text
-ORFS-Research/tools/install/OpenROAD
-ORFS-Research/tools/install/yosys
-```
-
-Use another positive value for `--threads` as appropriate for the build host.
-Do not use `--latest`, `--or_branch`, or `--or_repo` in this source checkout:
-those options can replace the pinned OpenROAD version and bypass the
-integrated changes.
-
-## Initialize and Run TaiWei
-
-`TaiWei-Pin-3D/env.sh` currently derives `FLOW_HOME` from the current working
-directory. Always enter the flow directory before sourcing it:
-
-```bash
-cd ../TaiWei-Pin-3D
 source ./env.sh
+export NUM_CORES=4
+"$YOSYS_EXE" -V
+"$OPENROAD_EXE" -version
+bash test/common/run_stage.sh nangate45_3D gcd_demo openroad gcd ord-show-config
 ```
 
-A baseline open-source GCD run can then be launched with:
+| Feature | Implementation under `ORFS-Research/tools/` | Flow adapter |
+| --- | --- | --- |
+| Coarse synthesis passes | `yosys-research/passes/3dsyn/` | [scripts_3dsyn](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/scripts_3dsyn/README.md) |
+| `3d_detailed_placement` | `OpenROAD/src/3ddp/` | [scripts_3ddp](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/scripts_3ddp/README.md) |
+| `clock_tree_synthesis_3d` | `OpenROAD/src/3dcts/` | [scripts_3dcts](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/scripts_3dcts/README.md) |
+
+## 3D synthesis
+
+The driver runs `cds-coarse-synth`, `ord-coarse-partition`, `cds-per-tier-synth` and `ord-3dsyn-handoff` when `SYN3D_BACKEND=ord`. Both synthesis steps use Cadence Genus. The backend setting selects OpenROAD for physical operations.
 
 ```bash
-python3 run_experiments.py --flow ord --tech asap7_3D --case gcd
+SYN3D_BACKEND=ord bash scripts_3dsyn/run_3d_syn.sh nangate45_3D gcd syn_trial
 ```
 
-Generated logs, intermediate databases, reports, and results are written below
-`logs/`, `objects/`, `reports/`, and `results/`. These directories are ignored
-by Git.
-
-## Point-Tool Entry Examples
-
-All commands below are run from `TaiWei-Pin-3D` after sourcing `env.sh`. A
-stage must use the same `DESIGN_CONFIG` and `FLOW_VARIANT` as its upstream
-handoff.
-
-### 3D Synthesis
-
-Run the complete 3D Synthesis frontend with the OpenROAD physical backend:
+After a successful run, inspect `results/nangate45_3D/gcd/syn_trial/`. The handoff includes `gcd_3D.fp.v`, `gcd_3D.fp.def`, `1_synth.sdc` and `partition.txt`. The next stage builds a new 3D outline from the mapped Verilog and SDC. Resume at floorplanning to preserve the synthesis result.
 
 ```bash
-SYN3D_BACKEND=ord \
-./scripts_3dsyn/run_3d_syn.sh asap7_3D gcd 3dsyn_gcd
+START_FROM=ord-3d-floorplan bash test/openroad/ORD_3D_NEW_FLOW.sh nangate45_3D syn_trial openroad gcd
 ```
 
-Cadence Genus must be available even when `SYN3D_BACKEND=ord`.
+## True-3D detailed placement
 
-### True-3D Detailed Placement
-
-After `ord-gp2lg` has produced the legalizer input handoff, run:
+The current `ord-global-place` writes a connected DEF, Verilog and SDC alongside the native ODB. The detailed placement adapter reads the older `<design>_3D.lg.{def,v}` and `2_floorplan.sdc` names. Global placement preserves the input SDC byte for byte, so copy all three files from the same completed GP checkpoint into a new variant.
 
 ```bash
-make DESIGN_CONFIG=designs/asap7_3D/gcd/config.mk \
-     FLOW_VARIANT=3ddp_gcd \
-     ord-detail-place-3d
+(
+  set -e
+  src=results/nangate45_3D/gcd/gcd_demo
+  dst=nangate45_3D/gcd/dp_trial
+  test ! -e "$src/3_global_place.incomplete"
+  for root in results logs objects reports; do
+    if [[ -e "$root/$dst" || -L "$root/$dst" ]]; then
+      echo "Choose a fresh variant. Found $root/$dst" >&2
+      exit 1
+    fi
+  done
+  mkdir "results/$dst"
+  cp "$src/3_global_place.def" "results/$dst/gcd_3D.lg.def"
+  cp "$src/3_global_place.v"   "results/$dst/gcd_3D.lg.v"
+  cp "$src/3_global_place.sdc" "results/$dst/2_floorplan.sdc"
+  bash test/common/run_stage.sh nangate45_3D dp_trial openroad gcd ord-detail-place-3d
+  ls "results/$dst"/3_place.{def,v,sdc}
+)
 ```
 
-### True-3D CTS
+The adapter runs its own repair and detailed placement, then publishes `3_place.{def,v,sdc}`. This replaces **both** `ord-legalize` and `ord-design-opt`. Account for the different repair sequence when comparing results. The legacy `ord-gp2lg` target only copies `<design>_3D.tmp.{def,v}` from per-die placement. The example above needs no legacy placement run.
 
-After placement has produced `3_place.def`, `3_place.v`, and `3_place.sdc`,
-run:
+After the adapter succeeds, continue with standard CTS, routing and reporting.
 
 ```bash
-make DESIGN_CONFIG=designs/asap7_3D/gcd/config.mk \
-     FLOW_VARIANT=3dcts_gcd \
-     ord-cts-3d
+START_FROM=ord-cts bash test/openroad/ORD_3D_NEW_FLOW.sh nangate45_3D dp_trial openroad gcd
 ```
 
-Continue with `ord-route` and `ord-final` using the same configuration and
-variant.
+## True-3D CTS
+
+For a clock-only comparison, use the **same** `3_place` checkpoint as the standard CTS run. Starting from `dp_trial` would also change the placement method. The native target builds and refines the tree and legalizes both tiers.
+
+```bash
+(
+  set -e
+  src=results/nangate45_3D/gcd/gcd_demo
+  dst=nangate45_3D/gcd/cts_trial
+  test ! -e "$src/3_place.incomplete"
+  for root in results logs objects reports; do
+    if [[ -e "$root/$dst" || -L "$root/$dst" ]]; then
+      echo "Choose a fresh variant. Found $root/$dst" >&2
+      exit 1
+    fi
+  done
+  mkdir "results/$dst"
+  cp "$src"/3_place.{def,v,sdc} "results/$dst/"
+  bash test/common/run_stage.sh nangate45_3D cts_trial openroad gcd ord-cts-3d
+  ls "results/$dst"/4_cts.{def,v,sdc,odb}
+)
+```
+
+After `ord-cts-3d` publishes `4_cts`, resume directly at global routing. Restarting at `ord-cts` would rebuild the clock tree. Keep the same routing switches as the control.
+
+```bash
+START_FROM=ord-route-global bash test/openroad/ORD_3D_NEW_FLOW.sh nangate45_3D cts_trial openroad gcd
+```
+
+For each completed variant, compare `openroad_final_summary.txt` under `logs/nangate45_3D/gcd/<variant>/` and `6_finish.rpt` under `reports/nangate45_3D/gcd/<variant>/`. Check setup and hold together with wire length, power and routing DRC. Record the input checkpoint and tool revisions with the results.
