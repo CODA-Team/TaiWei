@@ -1,73 +1,90 @@
+
 <div align="center">
-  <img src="images/logo.png" alt="太维 TaiWei" width="80">
+<img src="images/logo.png" alt="TaiWei" width="80">
 </div>
 
-# 太维（TaiWei）三维系统集成自主智能物理设计平台
 
-太维是一套面向三维芯片物理设计研究的开源平台。给定 RTL 和时序约束，默认流程用 Yosys 和 OpenROAD 完成综合，将设计划分到两层面对面键合的芯片上，再完成布局、时钟树综合、布线和寄生参数提取。
+# 太维（TaiWei）：三维系统集成自主智能物理设计平台
 
-**换一个布局算法，布线后的时序还会改善吗？** 你可以从同一份平面规划出发，只替换全局布局，让太维继续完成合法化、优化、时钟树和布线，再比较两次设计的时序、功耗和布线违例。
+太维（TaiWei）是我国首个支持系统工艺协同优化（STCO）的自主智能三维物理设计软件平台。项目面向后摩尔时代的高性能计算、人工智能等复杂系统芯片设计需求，致力于突破三维系统集成在物理设计方面的技术瓶颈。
 
-[跑通第一个设计](DOC/TaiWei-QuickStart.md) · [查看阶段和脚本](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/openroad_3d_cooptimization_strategy.md#stage-map) · [用 GCD 做对照实验](DOC/TaiWei-QuickStart.md#6-对比两种布线设置) · [接入自己的算法](DOC/TaiWei-QuickStart.md#7-接入自己的算法) · [使用原生三维算法](DOC/True-3D-Integration.md)
+## 快速入门
 
-## 从一个设计开始
+快速上手指南请参考：
 
-[快速入门](DOC/TaiWei-QuickStart.md) 从克隆主仓 `Union` 分支和准备工具链开始。示例使用小型的最大公约数电路 GCD 和公开的双层 Nangate45 平台，全程使用开源工具。
+- [TaiWei 快速入门](DOC/TaiWei-QuickStart.md)
 
-工具就绪后，在 `TaiWei-Pin-3D/` 下运行以下命令。第一条显示二维和三维配置，成功后第二条命令会启动完整流程。**从头运行会清理同名实验的产物**，请给需要保留的每次运行选择不同的实验名（variant）。
+## 演示视频
 
-```bash
-NUM_CORES=4 bash test/common/run_stage.sh nangate45_3D gcd_demo openroad gcd ord-show-config &&
-NUM_CORES=4 bash test/openroad/ORD_3D_NEW_FLOW.sh nangate45_3D gcd_demo openroad gcd
-```
+![太维演示视频](images/taiwei-demo.avif)
 
-先看 `logs/nangate45_3D/gcd/gcd_demo/openroad_final_summary.txt` 中的时序、功耗和布线违例，再到 `reports/nangate45_3D/gcd/gcd_demo/6_finish.rpt` 检查具体路径。打开 [GCD 布局与布线示例](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/gcd.md#inspect-placement-and-routing) 可以分别查看两层布局和全局布线拥塞。
+[播放或下载原始 MP4 视频](images/taiwei-demo.mp4)
 
-## 一个设计怎样分成两层
+## 项目背景
 
-1. **先取得二维布局。** 综合、平面规划、IO 放置和物理优化为划分器提供网表、时序约束和单元位置。
-2. **确定每个实例所属的层。** TritonPart 在多个面积平衡约束下求解。流程选取划分结果，将实例映射到上、下层单元库，并检查 tie cell 的连接。
-3. **分别安排两层的空间。** 两层共用平面边界，各自放置宏块、构建供电网络并进行布局和合法化。不同层的单元可以占用相同的平面坐标，重叠检查在各层内进行。
-4. **用布线结果检验早期决策。** 分层优化之后构建时钟树，在完整金属堆栈上统一布线。报告分别统计跨层网和物理键合通孔，一条跨层网可能使用多个通孔。
+进入后摩尔时代，单纯依赖工艺微缩已难以持续支撑高性能计算、人工智能等复杂系统芯片对性能、能效与集成度的需求。以芯粒化、三维堆叠和异构集成为代表的三维系统集成，正在成为突破系统级瓶颈的关键技术路径。
 
-![太维平台架构](images/taiwei.png)
+然而，三维系统集成并非二维设计方法的简单延伸，其在跨层互连、设计约束、工艺—设计耦合关系等方面发生了根本变化，对芯片物理设计方法与工具体系提出了全新要求。
 
-## 在太维上可以研究什么
+## 核心问题
 
-| 研究问题 | 可以改动的环节 | 需要一起观察的结果 |
-| --- | --- | --- |
-| 哪些逻辑应当放在同一层？ | 划分算法、宏块分配、IO 归属 | 每层面积、切网数、布线后的跨层网和键合通孔 |
-| 供电网占用了多少信号布线资源？ | 分层 PDN 的金属层、间距和条带宽度 | 拥塞、可用走线资源、布线违例 |
-| 布局和优化能否缩短关键路径？ | 全局布局、合法化、DesignOpt | 线长、单元面积、寄生提取后的时序和功耗 |
-| 时钟信号怎样到达另一层？ | 时钟树综合（CTS）、跨层时钟拓扑 | 延迟、偏斜、setup 和 hold |
-| 跨层连接怎样落到实际金属上？ | 全局布线、详细布线和接入策略 | 实际通孔数、绕线、DRC 和电气违例 |
+当前三维系统集成面临的核心瓶颈在于缺乏与三维结构相匹配的系统化物理设计能力：
 
-**系统工艺协同优化（STCO）** 可以从一个具体问题开始。保持 RTL 和时钟目标一致，分别选用同构与异构堆栈，观察换用上层工艺后，哪些逻辑值得搬到上层。每次都要重新生成符合该工艺的单元映射、行和布线资源，记录单元库、RC 模型与活动率假设。仓库提供的模型用于研究比较，结论受模型适用范围限制。
+- **工具链局限**：现有主流物理设计工具链大多建立在二维工艺假设之上，对高密度跨层互连、非均匀供电与热约束等三维特性缺乏原生支持
+- **设计基础不匹配**：标准单元库、设计规则与技术抽象文件并非面向三维系统集成定制，导致布局布线阶段频繁暴露系统性问题
+- **效率与可复现性**：依赖大量人工建模与流程拼接，效率低且不可复现
 
-## 怎样接入自己的算法
+## 解决方案
 
-- **已有可执行程序。** 从 [13 个可替换的阶段](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/stage_exchange.md#pick-a-boundary) 中选择一个。例如 `make external-global-place` 读取 `2_floorplan`，工具只需写回连接关系不变的 DEF。太维检查结果后，给出从 `ord-legalize` 继续的命令。
-- **开发 Yosys 或 OpenROAD 内部算法。** [原生三维集成指南](DOC/True-3D-Integration.md) 给出三维综合、详细布局和时钟树的源码位置、输入和续跑命令。
+项目提出面向三维系统集成的"设计基础—核心工具—智能控制"三位一体总体解决方案，从设计方法、工具能力与流程智能化三个层面系统性重构三维物理设计技术体系。
 
-## 代码和文档
+![太维平台技术架构图](images/taiwei.png)
 
-| 目录 | 从这里开始 |
-| --- | --- |
-| [TaiWei-Pin-3D](https://github.com/CODA-Team/TaiWei-Pin-3D/tree/7daf8131f678c356dc8962a32bfd6cc79c280957) | `test/` 提供运行入口，`designs/` 保存案例设置，`platforms/` 定义工艺，Makefile 将各阶段连接到主 Tcl。 |
-| [ORFS-Research](https://github.com/ieee-ceda-datc/ORFS-Research/tree/b9f301f1d7aed90b6c87555de5bcf02b3a81965b) | 构建配套的 OpenROAD 和 Yosys，开发底层算法。 |
-| [TaiWei-flow-Agent](https://github.com/CODA-Team/TaiWei-flow-Agent/tree/deba808e28d37335b74beb8e3bbc28130dac1697) | 可选的自动化实验和参数搜索。 |
 
-主仓库通过 Git 子模块固定依赖版本。复现实验时请同时记录主仓库、流程仓库和工具版本。[跨工具实验](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/cadence_3d_cooptimization_strategy.md#switching-tools) 需要相应的商业工具和许可。
+### 总体架构
 
-## 平台演示
+平台采"设计基础使能—核心执行—智能控制"三层体系，并通过 STCO 与 AI Agent 构建双重闭环，实现三维物理设计流程的系统级协同与智能优化。
 
-![太维平台演示](images/taiwei-demo.avif)
+#### 1. 设计基础使能层
 
-[播放或下载演示视频](images/taiwei-demo.mp4)
+- 研发三维感知的系统工艺协同优化（STCO）引擎
+- 通过多物理场建模与快速模块级别评估
+- 自动生成布局布线友好的标准单元库、三维设计规则与技术抽象文件（如 3D Tech LEF）
+- 协同优化的供电与散热方案
+- 将"可布通、可收敛"的目标前置到设计基础生成阶段
 
-## 产业合作
+#### 2. 核心执行工具层
 
-项目计划依托 EDA² 平台的工程环境与评测体系，与产业伙伴共同验证三维系统集成设计方法和工具。
+- 原生支持三维堆叠与异构集成的全流程物理设计软件平台
+- 覆盖完整流程：综合、三维规划与划分、布局、时钟树综合、布线、寄生参数提取、多维签核分析
+- 采用统一的三维数据模型与接口规范，确保跨阶段一致性与可扩展性
+- 面向三维约束的原生布局布线与分析引擎
+- 可插拔、可演进、可验证的自主工具体系
+
+#### 3. 智能控制层
+
+- 引入云原生与大模型技术
+- 构建嵌入式的智能物理设计优化体
+- 实现对复杂设计流程的自主感知、推理与决策
+- 通过解析设计日志、报告和结构化指标，理解设计状态与瓶颈成因
+- 形成跨阶段、多目标的自动化优化闭环
+
+## 核心特性
+
+- **自主可控**：完全自主知识产权的三维物理设计软件平台
+- **系统工艺协同优化（STCO）**：从设计基础阶段开始优化，实现工艺与设计的深度融合
+- **原生三维支持**：针对三维堆叠与异构集成的原生设计能力
+- **智能化**：基于 AI Agent 的自动化优化与决策
+- **全流程覆盖**：从综合到签核的完整物理设计流程
+- **产业级验证**：与行业领先企业联合验证与应用
+
+## 产业落地
+
+项目将依托 EDA² 平台的工程环境与评测体系，并与国内领先的半导体企业开展联合验证与集成应用。
+通过真实集成电路设计任务进行系统性验证，形成从技术研发、平台实现到工程应用的完整闭环，加速研究成果向产业级 EDA 工具与设计方法的转化。
+
+### 合作伙伴
+
 
 <table style="border: none; border-collapse: collapse;">
 <tr>
@@ -86,8 +103,43 @@ NUM_CORES=4 bash test/openroad/ORD_3D_NEW_FLOW.sh nangate45_3D gcd_demo openroad
 </tr>
 </table>
 
+
+## 项目目标
+
+项目最终将交付一套高性能、自主可控的三维物理设计软件平台，并建立从底层工艺协同到顶层智能优化的全新设计范式，为我国高端芯片设计实现从"工具替代"向"体系构建"和"范式引领"的跨越提供核心支撑。
+
+
 ## 联系方式
+欢迎就本项目的技术交流、科研合作及产业合作事宜与我们联系。
+*   **[王志昂](https://icmne.fudan.edu.cn/97/b8/c48925a759736/page.htm)**：助理教授，复旦大学集成芯片与系统全国重点实验室/集成电路与微纳电子创新学院
+*   **邮箱**： [zhiangwang@fudan.edu.cn](mailto:zhiangwang@fudan.edu.cn)
 
-欢迎就技术交流、科研合作及产业合作与我们联系。
 
-[王志昂](https://icmne.fudan.edu.cn/97/b8/c48925a759736/page.htm)，复旦大学集成芯片与系统全国重点实验室、集成电路与微纳电子创新学院助理教授 · [zhiangwang@fudan.edu.cn](mailto:zhiangwang@fudan.edu.cn)
+## True-3D integration branch
+
+The `integration/2610` branch adds coarse-grained 3D synthesis, True-3D detailed
+placement and True-3D clock-tree synthesis.
+Clone this branch with its pinned dependencies:
+
+```bash
+git clone --branch integration/2610 --recurse-submodules https://github.com/CODA-Team/TaiWei.git
+```
+
+ORFS builds the 3D-Syn-enabled `tools/yosys-research` sources into the existing
+`tools/install/yosys` prefix. The research sources use the same upstream
+Yosys baseline as the pinned original tool. OpenROAD includes the TDP and
+3D-CTS modules.
+Build the integrated OpenROAD and Yosys tools:
+
+```bash
+cd ORFS-Research
+./build_openroad.sh --local --threads 16
+```
+
+Flow adapters and stage contracts are described in
+`TaiWei-Pin-3D/scripts_3dsyn/README.md`,
+`TaiWei-Pin-3D/scripts_3ddp/README.md` and
+`TaiWei-Pin-3D/scripts_3dcts/README.md`. 3D-Syn synthesis stages use Cadence
+Genus; choosing OpenROAD for the physical backend does not remove that
+dependency. These features are opt-in Make targets; the original targets
+remain available.
