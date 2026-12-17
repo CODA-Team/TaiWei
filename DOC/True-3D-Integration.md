@@ -2,7 +2,7 @@
 
 The [GCD quick start](TaiWei-QuickStart.md) uses 2D physical synthesis and partitioning, per-tier legalization, and two CTS passes. The three experiments below replace different parts of that flow. Run them independently. Only the 3D-Syn example needs a commercial synthesis license.
 
-If your algorithm runs as a separate executable, use the [external stage interface](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/stage_exchange.md) to exchange DEF, Verilog and SDC files. This guide covers algorithms built into the research versions of Yosys and OpenROAD.
+If your algorithm runs as a separate executable, use the [external stage interface](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/a092de281764881c917c86eebd154c85af06f2a8/DOC/stage_exchange.md) to exchange DEF, Verilog and SDC files. This guide covers algorithms built into the research versions of Yosys and OpenROAD.
 
 ## Choose an insertion point
 
@@ -28,9 +28,9 @@ bash test/common/run_stage.sh nangate45_3D gcd_demo openroad gcd ord-show-config
 
 | Feature | Implementation under `ORFS-Research/tools/` | Flow adapter |
 | --- | --- | --- |
-| Coarse synthesis passes | `yosys-research/passes/3dsyn/` | [scripts_3dsyn](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/scripts_3dsyn/README.md) |
-| `3d_detailed_placement` | `OpenROAD/src/3ddp/` | [scripts_3ddp](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/scripts_3ddp/README.md) |
-| `clock_tree_synthesis_3d` | `OpenROAD/src/3dcts/` | [scripts_3dcts](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/scripts_3dcts/README.md) |
+| Coarse synthesis passes | `yosys-research/passes/3dsyn/` | [scripts_3dsyn](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/a092de281764881c917c86eebd154c85af06f2a8/scripts_3dsyn/README.md) |
+| `3d_detailed_placement` | `OpenROAD/src/3ddp/` | [scripts_3ddp](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/a092de281764881c917c86eebd154c85af06f2a8/scripts_3ddp/README.md) |
+| `clock_tree_synthesis_3d` | `OpenROAD/src/3dcts/` | [scripts_3dcts](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/a092de281764881c917c86eebd154c85af06f2a8/scripts_3dcts/README.md) |
 
 ## 3D synthesis
 

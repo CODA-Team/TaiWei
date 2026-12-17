@@ -68,10 +68,12 @@ ls "reports/$run/openroad_eval.json"
 | --- | --- |
 | setup 和 hold 是否满足约束 | `6_finish.rpt` 中的 `worst slack max` 和 `worst slack min` 分别对应 setup 和 hold。负值表示存在违例。 |
 | 布线和电气规则 | `5_route_drc_count.txt` 给出布线 DRC 数量。最终汇总中的 ERC 另列最大转换时间、电容和扇出违例。 |
-| 跨层互连 | 最终汇总中的 `Cross-Tier Nets` 按网计数，`HB VIA Count (Phys)` 按物理通孔计数。[划分切网数](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/gcd.md#three-different-counts) 还取决于划分时的网表和 IO 策略。 |
+| 跨层互连 | 最终汇总中的 `Cross-Tier Nets` 按网计数，`HB VIA Count (Phys)` 按物理通孔计数。[划分切网数](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/a092de281764881c917c86eebd154c85af06f2a8/DOC/gcd.md#three-different-counts) 还取决于划分时的网表和 IO 策略。 |
 | 布局和布线图 | 默认保存在 `reports/$run/images/`。可在启动前执行 `export SKIP_STAGE_IMAGES=1` 跳过出图。 |
 
 流程成功退出表示完成了执行步骤。即使布线 DRC 为零，仍需检查时序、电气违例和未约束端点。若发现 `.incomplete` 标记，请查对应阶段日志并修复后重跑该阶段，保留标记直到阶段成功完成。
+
+可在[公开设计结果索引](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/a092de281764881c917c86eebd154c85af06f2a8/DOC/baselines.md#published-runs-for-2026-12-17)中查看 12 组实验和单独的 Nangate45 GCD 发布验证。每个设计目录下的 `openroad_eval_2026-12-17.json` 保留实测值、单位、输入阶段和文件摘要。核验前请先确认起点和工艺一致。
 
 ## 5. 查看或重跑中间阶段
 
@@ -121,7 +123,7 @@ GCD 默认启用电阻感知全局布线（`TIMING_DRIVEN_ROUTING=1`），跳过
 )
 ```
 
-对照两份汇总中的 setup、hold、功耗、线长和 DRC，并在 `5_1_grt.log` 核对修复开关。`REUSE_2DPART_FROM_VARIANT` 只复用二维结果和划分，后续会重新布局和建树，适合从更早的阶段开始比较。流程仓库的 [GCD 历史实验](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/gcd.md#reference-run) 记录了当时的提交与工具版本，数值仅供参考。
+对照两份汇总中的 setup、hold、功耗、线长和 DRC，并在 `5_1_grt.log` 核对修复开关。`REUSE_2DPART_FROM_VARIANT` 只复用二维结果和划分，后续会重新布局和建树，适合从更早的阶段开始比较。流程仓库的 [GCD 历史实验](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/a092de281764881c917c86eebd154c85af06f2a8/DOC/gcd.md#reference-run) 记录了当时的提交与工具版本，数值仅供参考。
 
 ## 7. 接入自己的算法
 
@@ -133,7 +135,7 @@ make external-design-opt DESIGN_CONFIG=designs/nangate45_3D/gcd/config.mk \
   EXTERNAL_TOOL=./util/example_design_opt.py
 ```
 
-工具写回 DEF 和 Verilog，太维沿用原始 SDC，检查结构并调用 OpenROAD 做物理检查。查看 `results/nangate45_3D/gcd/gcd_trial/3_place.{def,v,sdc}` 后，按终端打印的命令从 `ord-cts` 续跑。接入真实优化器时替换 `EXTERNAL_TOOL`，按需要[启用逻辑等价检查](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/stage_exchange.md#logic-equivalence)。[阶段表](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/7daf8131f678c356dc8962a32bfd6cc79c280957/DOC/stage_exchange.md#pick-a-boundary) 列出了所有接口的输入、必交文件和续跑位置。
+工具写回 DEF 和 Verilog，太维沿用原始 SDC，检查结构并调用 OpenROAD 做物理检查。查看 `results/nangate45_3D/gcd/gcd_trial/3_place.{def,v,sdc}` 后，按终端打印的命令从 `ord-cts` 续跑。接入真实优化器时替换 `EXTERNAL_TOOL`，按需要[启用逻辑等价检查](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/a092de281764881c917c86eebd154c85af06f2a8/DOC/stage_exchange.md#logic-equivalence)。[阶段表](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/a092de281764881c917c86eebd154c85af06f2a8/DOC/stage_exchange.md#pick-a-boundary) 列出了所有接口的输入、必交文件和续跑位置。
 
 ## 8. 预览批量任务
 
