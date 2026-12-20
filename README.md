@@ -13,6 +13,7 @@
 快速上手指南请参考：
 
 - [TaiWei 快速入门](DOC/TaiWei-QuickStart.md)
+- Agent 指南（`TaiWei-Pin-3D/DOC/`） · [运行与验证](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/Union/DOC/agent_usage.md) · [开发与测试](https://github.com/CODA-Team/TaiWei-Pin-3D/blob/Union/DOC/agent_development.md)
 
 ## 演示视频
 
